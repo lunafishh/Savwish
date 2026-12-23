@@ -88,9 +88,23 @@ export default function App() {
 
   // Register PWA service worker with autoUpdate
   useEffect(() => {
-    registerSW({
-      immediate: true,
-    });
+    if (
+      typeof window === 'undefined' ||
+      !('serviceWorker' in navigator) ||
+      !window.isSecureContext
+    ) {
+      return;
+    }
+    try {
+      registerSW({
+        immediate: true,
+        onRegisterError() {
+          // Ignore registration errors on restricted hosts/subpaths
+        },
+      });
+    } catch {
+      // Never block rendering if SW registration fails
+    }
   }, []);
 
   // Sync theme to documentElement + meta theme-color

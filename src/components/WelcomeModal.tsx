@@ -34,7 +34,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
     >
       <div className="glass-modal anim-modal-in w-full max-w-md rounded-3xl p-6 sm:p-8 text-center">
         <img
-          src="/pwa-192x192.png"
+          src={`${import.meta.env.BASE_URL}pwa-192x192.png`}
           alt="Savewish"
           className="w-16 h-16 rounded-2xl mx-auto mb-5 shadow-lg"
         />
