@@ -5,6 +5,8 @@ import path from 'path';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
+const ROOT_DIR = import.meta.dirname;
+
 export default defineConfig(() => {
   return {
     base: './',
@@ -13,12 +15,13 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['icon.svg', 'icon-maskable.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
+        // Icons are already in public/ and picked up by workbox.globPatterns
         manifest: {
           id: './',
           name: 'Savewish',
           short_name: 'Savewish',
-          description: 'Compagnon épuré pour planifier et suivre vos vœux, primo-gemmes, pitié et tirages 5★ sur Genshin Impact.',
+          description:
+            'Compagnon épuré pour planifier et suivre vos vœux, primo-gemmes, pitié et tirages 5★ sur Genshin Impact.',
           lang: 'fr',
           theme_color: '#0B0F17',
           background_color: '#0B0F17',
@@ -49,6 +52,7 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          globIgnores: ['**/aistudio/**'],
           cleanupOutdatedCaches: true,
           runtimeCaching: [
             {
@@ -96,8 +100,8 @@ export default defineConfig(() => {
           if (error) {
             return;
           }
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
+          const distDir = path.resolve(ROOT_DIR, 'dist');
+          const srcAssets = path.resolve(ROOT_DIR, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
@@ -113,7 +117,7 @@ export default defineConfig(() => {
     resolve: {
       dedupe: ['react', 'react-dom'],
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(ROOT_DIR, '.'),
       },
     },
     server: {
