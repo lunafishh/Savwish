@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Savewish</title>
+    <meta name="description" content="Compagnon épuré pour planifier et suivre vos vœux, primo-gemmes, pitié et tirages 5★ sur Genshin Impact." />
+    <meta property="og:title" content="Savewish" />
+    <meta property="og:description" content="Compagnon épuré pour planifier et suivre vos vœux, primo-gemmes, pitié et tirages 5★ sur Genshin Impact." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- Fullscreen & PWA Meta Tags -->
+    <meta name="theme-color" content="#0B0F17" id="meta-theme-color" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Savewish" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    <!-- Google Fonts: Plus Jakarta Sans, Manrope, JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Apply stored theme before first paint to prevent flash -->
+    <script>
+      (function () {
+        try {
+          var savedTheme = localStorage.getItem('savewish_theme');
+          var isDark = savedTheme ? savedTheme === 'dark' : true;
+          document.documentElement.classList.toggle('dark', isDark);
+          document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+          var meta = document.getElementById('meta-theme-color');
+          if (meta) meta.setAttribute('content', isDark ? '#0B0F17' : '#F3F6FA');
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

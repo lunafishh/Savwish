@@ -1,0 +1,1457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Savewish - Genshin Impact Wish Tracker v0.7</title>
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        apple: {
+                            bg: '#f5f5f7',
+                            card: 'rgba(255, 255, 255, 0.75)',
+                            text: '#1d1d1f',
+                            textMuted: '#86868b',
+                            blue: '#0071e3',
+                            blueHover: '#0077ed',
+                            glassBorder: 'rgba(255, 255, 255, 0.8)',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f5f5f7;
+            background-image: 
+                radial-gradient(at 0% 0%, hsla(210,100%,93%,1) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, hsla(280,100%,93%,1) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, hsla(210,100%,93%,1) 0px, transparent 50%),
+                radial-gradient(at 0% 100%, hsla(280,100%,93%,1) 0px, transparent 50%);
+            background-attachment: fixed;
+            color: #1d1d1f;
+            -webkit-font-smoothing: antialiased;
+            touch-action: manipulation;
+        }
+
+        /* Direct editable input styling with distinct grey editable field */
+        .inline-number-input {
+            background: rgba(0, 0, 0, 0.05);
+            border: 1.5px solid rgba(0, 0, 0, 0.1);
+            border-radius: 0.85rem;
+            outline: none;
+            font-weight: 800;
+            width: 100%;
+            padding: 0.4rem 0.75rem;
+            color: #1d1d1f;
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+            -webkit-appearance: textfield;
+            -moz-appearance: textfield;
+        }
+        .inline-number-input::-webkit-outer-spin-button,
+        .inline-number-input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        .inline-number-input:hover {
+            background: rgba(0, 0, 0, 0.08);
+            border-color: rgba(0, 0, 0, 0.18);
+        }
+        .inline-number-input:focus {
+            background: #ffffff;
+            border-color: #0071e3;
+            box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.25);
+        }
+
+        /* Glassmorphism Bento Cards */
+        .bento-card {
+            background: rgba(255, 255, 255, 0.78);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            border-radius: 1.75rem;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.03);
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .bento-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 44px 0 rgba(0, 0, 0, 0.06);
+        }
+
+        /* Fade animation */
+        .fade-in-up {
+            animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(16px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Progress Bar Animation */
+        .progress-bar-bg {
+            background: rgba(0, 0, 0, 0.06);
+            border-radius: 9999px;
+            overflow: hidden;
+        }
+        .progress-bar-fill {
+            background: linear-gradient(90deg, #0071e3 0%, #38bdf8 100%);
+            border-radius: 9999px;
+            height: 100%;
+            transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        /* Modal Overlay Glassmorphism */
+        .modal-overlay {
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+        }
+
+        /* Gradient text */
+        .gradient-text {
+            background: linear-gradient(135deg, #1d1d1f 0%, #0071e3 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: inline-block;
+            padding-right: 0.25rem;
+        }
+
+        .char-image-mask {
+            mask-image: linear-gradient(to right, rgba(0,0,0,0) 0%, rgba(0,0,0,1) 100%);
+            -webkit-mask-image: linear-gradient(to right, rgba(0,0,0,0) 0%, rgba(0,0,0,1) 100%);
+            border-top-right-radius: 1.75rem;
+            border-bottom-right-radius: 1.75rem;
+        }
+
+        /* Multi-target pill tabs */
+        .target-pill {
+            transition: all 0.2s ease;
+        }
+        .target-pill.active {
+            background-color: #0071e3;
+            color: #ffffff;
+            box-shadow: 0 4px 14px rgba(0, 113, 227, 0.35);
+        }
+
+        /* Logo Squircle Badge Container */
+        .app-logo-badge {
+            background: linear-gradient(145deg, #ffffff 0%, #e2e8f0 100%);
+            border-radius: 0.85rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.9);
+        }
+
+        /* Hide scrollbars for target pills horizontal navigation on touch */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen p-3 sm:p-6 md:p-8 selection:bg-apple-blue selection:text-white">
+
+    <!-- START / WELCOME MODAL (First Launch) -->
+    <div id="welcome-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-overlay hidden opacity-0 transition-opacity duration-300">
+        <div class="bg-white/95 backdrop-blur-2xl border border-white/90 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl text-center transform scale-95 transition-transform duration-300" id="welcome-card">
+            <!-- App Logo Badge in Welcome Modal -->
+            <div class="w-20 h-20 app-logo-badge mx-auto mb-4 shadow-md">
+                <svg viewBox="0 0 120 120" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="120" height="120" rx="28" fill="url(#logo-bg)" />
+                    <g transform="translate(4, 8)">
+                        <!-- Tail -->
+                        <path d="M 88 48 C 96 46 98 38 94 36 C 90 34 88 40 92 42" stroke="#a78bfa" stroke-width="3.5" stroke-linecap="round" />
+                        <!-- Feet -->
+                        <ellipse cx="40" cy="80" rx="7" ry="9" fill="#581c87" stroke="#fbbf24" stroke-width="1.5"/>
+                        <ellipse cx="72" cy="78" rx="7" ry="9" fill="#581c87" stroke="#fbbf24" stroke-width="1.5"/>
+                        <ellipse cx="48" cy="83" rx="7.5" ry="9.5" fill="url(#pig-grad)" stroke="#fbbf24" stroke-width="2"/>
+                        <ellipse cx="80" cy="81" rx="7.5" ry="9.5" fill="url(#pig-grad)" stroke="#fbbf24" stroke-width="2"/>
+                        <!-- Pig Body -->
+                        <path d="M 36 68 C 22 64 20 48 30 38 C 42 26 78 28 88 42 C 96 54 90 74 74 78 C 58 82 42 76 36 68 Z" fill="url(#pig-grad)" stroke="#fbbf24" stroke-width="2.5"/>
+                        <!-- Ears -->
+                        <path d="M 32 36 C 26 24 34 18 42 26 Z" fill="url(#ear-grad)" stroke="#fbbf24" stroke-width="2" stroke-linejoin="round"/>
+                        <path d="M 52 30 C 50 18 60 16 62 26 Z" fill="url(#ear-grad)" stroke="#fbbf24" stroke-width="2" stroke-linejoin="round"/>
+                        <!-- Coin Slot -->
+                        <ellipse cx="58" cy="30" rx="11" ry="3" fill="#311b92" stroke="#fbbf24" stroke-width="1.5"/>
+                        <!-- Primogem Star emerging from Slot -->
+                        <g transform="translate(58, 20) scale(0.65)">
+                            <path d="M 0 -32 L 8 -6 L 32 0 L 8 6 L 0 32 L -8 6 L -32 0 L -8 -6 Z" fill="url(#primo-grad)" stroke="#ffffff" stroke-width="2"/>
+                            <path d="M 0 -32 L 0 32 M -32 0 L 32 0" stroke="rgba(255,255,255,0.6)" stroke-width="1"/>
+                        </g>
+                        <!-- Eyes -->
+                        <circle cx="34" cy="46" r="3.5" fill="#1e1b4b"/>
+                        <circle cx="33" cy="45" r="1.2" fill="#ffffff"/>
+                        <circle cx="48" cy="48" r="3.5" fill="#1e1b4b"/>
+                        <circle cx="47" cy="47" r="1.2" fill="#ffffff"/>
+                        <!-- Snout -->
+                        <ellipse cx="28" cy="56" rx="9" ry="7" fill="url(#snout-grad)" stroke="#fbbf24" stroke-width="2"/>
+                        <circle cx="25" cy="56" r="1.8" fill="#4338ca"/>
+                        <circle cx="30" cy="56" r="1.8" fill="#4338ca"/>
+                        <!-- Constellation & Sparkles -->
+                        <path d="M 66 52 L 74 48 L 80 56 M 74 48 L 76 64" stroke="#fef08a" stroke-width="1" stroke-dasharray="2 2" opacity="0.85"/>
+                        <circle cx="66" cy="52" r="1.5" fill="#fef08a"/>
+                        <circle cx="74" cy="48" r="1.8" fill="#fef08a"/>
+                        <circle cx="80" cy="56" r="1.5" fill="#fef08a"/>
+                        <circle cx="76" cy="64" r="1.5" fill="#fef08a"/>
+                        <path d="M 52 66 L 54 62 L 56 66 L 54 70 Z" fill="#ffffff"/>
+                        <path d="M 64 68 L 66 63 L 68 68 L 66 73 Z" fill="#bae6fd"/>
+                        <path d="M 76 70 L 77.5 66 L 79 70 L 77.5 74 Z" fill="#f472b6"/>
+                    </g>
+                    <defs>
+                        <linearGradient id="logo-bg" x1="0" y1="0" x2="120" y2="120">
+                            <stop offset="0%" stop-color="#f8fafc"/>
+                            <stop offset="100%" stop-color="#e2e8f0"/>
+                        </linearGradient>
+                        <linearGradient id="pig-grad" x1="20" y1="20" x2="90" y2="80">
+                            <stop offset="0%" stop-color="#7dd3fc"/>
+                            <stop offset="40%" stop-color="#818cf8"/>
+                            <stop offset="80%" stop-color="#a855f7"/>
+                            <stop offset="100%" stop-color="#6b21a8"/>
+                        </linearGradient>
+                        <linearGradient id="ear-grad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#c084fc"/>
+                            <stop offset="100%" stop-color="#e0e7ff"/>
+                        </linearGradient>
+                        <linearGradient id="snout-grad" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#e0e7ff"/>
+                            <stop offset="100%" stop-color="#c7d2fe"/>
+                        </linearGradient>
+                        <linearGradient id="primo-grad" x1="-32" y1="-32" x2="32" y2="32">
+                            <stop offset="0%" stop-color="#fef08a"/>
+                            <stop offset="30%" stop-color="#f472b6"/>
+                            <stop offset="70%" stop-color="#38bdf8"/>
+                            <stop offset="100%" stop-color="#818cf8"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-apple-text mb-2">Welcome to <span class="gradient-text">Savewish</span></h2>
+            <p class="text-xs sm:text-sm text-apple-textMuted mb-6 font-medium" data-i18n="welcomeSub">Your minimalist Genshin Impact wish planning companion.</p>
+            
+            <form onsubmit="finishFirstLaunch(event)" class="space-y-4 text-left">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-apple-textMuted mb-2" data-i18n="enterUsernameLabel">What is your username?</label>
+                    <input type="text" id="welcome-username" required placeholder="e.g. Lunafish" class="w-full bg-white border border-gray-200 rounded-xl px-4 py-3 text-base font-semibold text-apple-text focus:outline-none focus:ring-2 focus:ring-apple-blue shadow-sm">
+                </div>
+                <button type="submit" class="w-full py-3.5 bg-apple-blue text-white font-bold rounded-xl hover:bg-blue-600 transition-all shadow-md text-sm tracking-wide uppercase active:scale-[0.98]" data-i18n="startBtn">
+                    Get Started
+                </button>
+            </form>
+            <p class="text-[11px] text-apple-textMuted mt-4">made by lunafish • v0.7</p>
+        </div>
+    </div>
+
+    <!-- Sticky Header -->
+    <header class="max-w-6xl mx-auto mb-6 sm:mb-8 sticky top-2 sm:top-4 z-40 fade-in-up">
+        <div class="bg-white/75 backdrop-blur-xl border border-white/90 shadow-sm rounded-2xl sm:rounded-full px-4 sm:px-6 py-3 sm:py-4 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <!-- Site Logo Badge (Cosmic Piggy Bank) -->
+                <div class="w-10 h-10 sm:w-11 sm:h-11 app-logo-badge shrink-0">
+                    <svg viewBox="0 0 120 120" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="120" height="120" rx="28" fill="url(#header-logo-bg)" />
+                        <g transform="translate(4, 8)">
+                            <!-- Tail -->
+                            <path d="M 88 48 C 96 46 98 38 94 36 C 90 34 88 40 92 42" stroke="#a78bfa" stroke-width="3.5" stroke-linecap="round" />
+                            <!-- Feet -->
+                            <ellipse cx="40" cy="80" rx="7" ry="9" fill="#581c87" stroke="#fbbf24" stroke-width="1.5"/>
+                            <ellipse cx="72" cy="78" rx="7" ry="9" fill="#581c87" stroke="#fbbf24" stroke-width="1.5"/>
+                            <ellipse cx="48" cy="83" rx="7.5" ry="9.5" fill="url(#header-pig-grad)" stroke="#fbbf24" stroke-width="2"/>
+                            <ellipse cx="80" cy="81" rx="7.5" ry="9.5" fill="url(#header-pig-grad)" stroke="#fbbf24" stroke-width="2"/>
+                            <!-- Pig Body -->
+                            <path d="M 36 68 C 22 64 20 48 30 38 C 42 26 78 28 88 42 C 96 54 90 74 74 78 C 58 82 42 76 36 68 Z" fill="url(#header-pig-grad)" stroke="#fbbf24" stroke-width="2.5"/>
+                            <!-- Ears -->
+                            <path d="M 32 36 C 26 24 34 18 42 26 Z" fill="url(#header-ear-grad)" stroke="#fbbf24" stroke-width="2" stroke-linejoin="round"/>
+                            <path d="M 52 30 C 50 18 60 16 62 26 Z" fill="url(#header-ear-grad)" stroke="#fbbf24" stroke-width="2" stroke-linejoin="round"/>
+                            <!-- Coin Slot -->
+                            <ellipse cx="58" cy="30" rx="11" ry="3" fill="#311b92" stroke="#fbbf24" stroke-width="1.5"/>
+                            <!-- Primogem Star emerging from Slot -->
+                            <g transform="translate(58, 20) scale(0.65)">
+                                <path d="M 0 -32 L 8 -6 L 32 0 L 8 6 L 0 32 L -8 6 L -32 0 L -8 -6 Z" fill="url(#header-primo-grad)" stroke="#ffffff" stroke-width="2"/>
+                                <path d="M 0 -32 L 0 32 M -32 0 L 32 0" stroke="rgba(255,255,255,0.6)" stroke-width="1"/>
+                            </g>
+                            <!-- Eyes -->
+                            <circle cx="34" cy="46" r="3.5" fill="#1e1b4b"/>
+                            <circle cx="33" cy="45" r="1.2" fill="#ffffff"/>
+                            <circle cx="48" cy="48" r="3.5" fill="#1e1b4b"/>
+                            <circle cx="47" cy="47" r="1.2" fill="#ffffff"/>
+                            <!-- Snout -->
+                            <ellipse cx="28" cy="56" rx="9" ry="7" fill="url(#header-snout-grad)" stroke="#fbbf24" stroke-width="2"/>
+                            <circle cx="25" cy="56" r="1.8" fill="#4338ca"/>
+                            <circle cx="30" cy="56" r="1.8" fill="#4338ca"/>
+                            <!-- Constellation & Sparkles -->
+                            <path d="M 66 52 L 74 48 L 80 56 M 74 48 L 76 64" stroke="#fef08a" stroke-width="1" stroke-dasharray="2 2" opacity="0.85"/>
+                            <circle cx="66" cy="52" r="1.5" fill="#fef08a"/>
+                            <circle cx="74" cy="48" r="1.8" fill="#fef08a"/>
+                            <circle cx="80" cy="56" r="1.5" fill="#fef08a"/>
+                            <circle cx="76" cy="64" r="1.5" fill="#fef08a"/>
+                            <path d="M 52 66 L 54 62 L 56 66 L 54 70 Z" fill="#ffffff"/>
+                            <path d="M 64 68 L 66 63 L 68 68 L 66 73 Z" fill="#bae6fd"/>
+                            <path d="M 76 70 L 77.5 66 L 79 70 L 77.5 74 Z" fill="#f472b6"/>
+                        </g>
+                        <defs>
+                            <linearGradient id="header-logo-bg" x1="0" y1="0" x2="120" y2="120">
+                                <stop offset="0%" stop-color="#f8fafc"/>
+                                <stop offset="100%" stop-color="#e2e8f0"/>
+                            </linearGradient>
+                            <linearGradient id="header-pig-grad" x1="20" y1="20" x2="90" y2="80">
+                                <stop offset="0%" stop-color="#7dd3fc"/>
+                                <stop offset="40%" stop-color="#818cf8"/>
+                                <stop offset="80%" stop-color="#a855f7"/>
+                                <stop offset="100%" stop-color="#6b21a8"/>
+                            </linearGradient>
+                            <linearGradient id="header-ear-grad" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#c084fc"/>
+                                <stop offset="100%" stop-color="#e0e7ff"/>
+                            </linearGradient>
+                            <linearGradient id="header-snout-grad" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0%" stop-color="#e0e7ff"/>
+                                <stop offset="100%" stop-color="#c7d2fe"/>
+                            </linearGradient>
+                            <linearGradient id="header-primo-grad" x1="-32" y1="-32" x2="32" y2="32">
+                                <stop offset="0%" stop-color="#fef08a"/>
+                                <stop offset="30%" stop-color="#f472b6"/>
+                                <stop offset="70%" stop-color="#38bdf8"/>
+                                <stop offset="100%" stop-color="#818cf8"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-bold text-apple-text leading-tight text-base sm:text-lg">Savewish</h1>
+                        <span class="bg-apple-blue/10 text-apple-blue text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-full border border-apple-blue/20">v0.7</span>
+                    </div>
+                    <p class="text-[11px] sm:text-xs text-apple-textMuted font-medium truncate max-w-[130px] sm:max-w-none" id="header-greeting">Hello, Traveler</p>
+                </div>
+            </div>
+
+            <!-- Header Action Buttons (Mobile Responsive) -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button onclick="openAddPullModal()" class="bg-apple-blue/10 hover:bg-apple-blue/20 text-apple-blue border border-apple-blue/20 px-3 sm:px-4 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-1 active:scale-95">
+                    <span>✦</span>
+                    <span data-i18n="addPullBtnHeader" class="hidden sm:inline">+ Log 5★ Pull</span>
+                    <span class="sm:hidden">+ 5★</span>
+                </button>
+                <button onclick="openSettings()" class="bg-black/5 hover:bg-black/10 px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold text-apple-text transition-all flex items-center gap-1.5 active:scale-95">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    <span data-i18n="settingsBtn" class="hidden sm:inline">Settings</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Dashboard Bento Grid -->
+    <main class="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 auto-rows-[minmax(160px,auto)] fade-in-up">
+        
+        <!-- Hero Card: Target Character (With Multi-Target Tab Bar) -->
+        <div class="bento-card col-span-1 md:col-span-2 lg:col-span-3 row-span-2 relative flex flex-col justify-between p-5 sm:p-8 overflow-hidden min-h-[300px]">
+            <div class="absolute inset-0 z-0 char-image-mask opacity-25 sm:opacity-40 md:opacity-50 bg-right bg-cover bg-no-repeat transition-all duration-700 pointer-events-none" id="target-img"></div>
+            
+            <div class="relative z-10 w-full flex flex-col h-full justify-between">
+                <div>
+                    <!-- Multi-Target Pill Switcher Bar -->
+                    <div class="flex items-center gap-2 mb-3 overflow-x-auto no-scrollbar pb-1 text-xs" id="target-tabs-container">
+                        <!-- Dynamic Pills inserted by JS -->
+                    </div>
+
+                    <h2 class="text-3xl sm:text-5xl md:text-6xl font-extrabold tracking-tight my-2 leading-tight break-words" id="target-name-container">
+                        <span class="gradient-text" id="target-name">Set a Goal</span>
+                    </h2>
+                    <p class="text-sm sm:text-base text-apple-textMuted font-medium"><span data-i18n="bannerExpected">Banner expected on</span> <span class="text-apple-text font-semibold whitespace-nowrap" id="target-date">-</span></p>
+                </div>
+                
+                <div class="mt-6 sm:mt-8 w-full md:w-3/5 lg:w-7/12">
+                    <div class="flex justify-between items-end mb-2">
+                        <span class="text-[11px] sm:text-xs font-semibold text-apple-textMuted uppercase tracking-wide"><span data-i18n="goalProgress">Goal Progress</span> (<span id="target-goal-num">0</span> <span data-i18n="wishesLabel">Wishes</span>)</span>
+                        <span class="text-xl sm:text-2xl font-bold text-apple-text" id="progress-percent">0%</span>
+                    </div>
+                    <div class="progress-bar-bg h-3.5 sm:h-4 w-full">
+                        <div class="progress-bar-fill w-0" id="progress-bar"></div>
+                    </div>
+                    <p class="text-xs text-apple-textMuted mt-2.5 font-medium flex items-center gap-1.5" id="countdown-text">
+                        <svg class="w-4 h-4 text-apple-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <span>-- days remaining</span>
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Wallet Card (With Obvious Grey Editable Input Box) -->
+        <div class="bento-card col-span-1 p-5 sm:p-8 flex flex-col justify-between">
+            <h3 class="text-xs font-bold text-apple-textMuted tracking-widest uppercase" data-i18n="treasury">Treasury</h3>
+            
+            <div class="space-y-4 sm:space-y-5 my-auto py-2">
+                <!-- Primogems (Grey Box Editable Input) -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <div class="flex items-center gap-1.5">
+                            <svg class="w-4 h-4 text-pink-500" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2L15 9l7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z"/></svg>
+                            <span class="text-xs font-semibold text-apple-textMuted uppercase" data-i18n="primos">Primogems</span>
+                        </div>
+                        <div class="flex gap-1">
+                            <button onclick="quickAdjustPrimos(-160)" class="w-7 h-7 sm:w-6 sm:h-6 rounded-full bg-black/5 hover:bg-black/10 flex items-center justify-center font-bold text-xs text-apple-text transition-colors active:scale-95">-</button>
+                            <button onclick="quickAdjustPrimos(160)" class="w-7 h-7 sm:w-6 sm:h-6 rounded-full bg-black/5 hover:bg-black/10 flex items-center justify-center font-bold text-xs text-apple-text transition-colors active:scale-95">+</button>
+                        </div>
+                    </div>
+                    <input type="number" id="primos-input" min="0" value="0" oninput="handleInlinePrimosChange(event)" class="inline-number-input text-2xl sm:text-3xl font-extrabold tracking-tight" />
+                </div>
+
+                <!-- Intertwined Fates (Grey Box Editable Input) -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <div class="flex items-center gap-1.5">
+                            <svg class="w-4 h-4 text-purple-500" fill="currentColor" viewBox="0 0 24 24"><path d="M12 22C6.477 22 2 17.523 2 12S6.477 2 12 2s10 4.477 10 10-4.477 10-10 10zm0-2a8 8 0 100-16 8 8 0 000 16zM10.5 7.5a1.5 1.5 0 113 0 1.5 1.5 0 01-3 0zm0 6a1.5 1.5 0 113 0 1.5 1.5 0 01-3 0z"/></svg>
+                            <span class="text-xs font-semibold text-apple-textMuted uppercase" data-i18n="fates">Intertwined Fates</span>
+                        </div>
+                        <div class="flex gap-1">
+                            <button onclick="quickAdjustFates(-1)" class="w-7 h-7 sm:w-6 sm:h-6 rounded-full bg-black/5 hover:bg-black/10 flex items-center justify-center font-bold text-xs text-apple-text transition-colors active:scale-95">-</button>
+                            <button onclick="quickAdjustFates(1)" class="w-7 h-7 sm:w-6 sm:h-6 rounded-full bg-black/5 hover:bg-black/10 flex items-center justify-center font-bold text-xs text-apple-text transition-colors active:scale-95">+</button>
+                        </div>
+                    </div>
+                    <input type="number" id="fates-input" min="0" value="0" oninput="handleInlineFatesChange(event)" class="inline-number-input text-2xl sm:text-3xl font-extrabold tracking-tight" />
+                </div>
+            </div>
+        </div>
+
+        <!-- Available Wishes -->
+        <div class="bento-card col-span-1 p-5 sm:p-8 flex flex-col justify-between">
+            <h3 class="text-xs font-bold text-apple-textMuted tracking-widest uppercase" data-i18n="availableWishes">Available Wishes</h3>
+            <div class="my-auto py-2">
+                <div class="text-4xl sm:text-5xl font-extrabold tracking-tight text-apple-text mb-1" id="total-wishes">0</div>
+                <p class="text-xs text-apple-textMuted font-medium"><span data-i18n="equivalentTo">Equivalent to</span> <span id="primo-equivalent" class="font-bold text-apple-text">0</span> primos</p>
+            </div>
+        </div>
+
+        <!-- Pity & Guarantee Tracker -->
+        <div class="bento-card col-span-1 p-5 sm:p-8 flex flex-col justify-between">
+            <h3 class="text-xs font-bold text-apple-textMuted tracking-widest uppercase" data-i18n="pityTracker">Pity & Guarantee</h3>
+            <div class="my-auto space-y-4 py-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-sm font-medium text-apple-textMuted" data-i18n="currentPityLabel">Current Pity</span>
+                    <span class="text-2xl font-bold text-apple-text" id="current-pity">0</span>
+                </div>
+                <div class="flex items-center justify-between pt-2 border-t border-gray-100">
+                    <span class="text-sm font-medium text-apple-textMuted" data-i18n="guarantee5">5★ Guaranteed</span>
+                    <button onclick="toggleGuarantee()" class="w-12 h-7 rounded-full p-1 bg-gray-300 transition-colors duration-200 ease-in-out focus:outline-none active:scale-95" id="guarantee-toggle-bg">
+                        <div class="w-5 h-5 rounded-full bg-white shadow-md transform transition-transform duration-200 ease-in-out" id="guarantee-toggle-knob"></div>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Live Evolution Chart Card -->
+        <div class="bento-card col-span-1 md:col-span-2 lg:col-span-4 p-5 sm:p-8">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 sm:mb-6 gap-2">
+                <div>
+                    <h3 class="text-base sm:text-lg font-bold text-apple-text" data-i18n="chartTitle">Savings & Wishes Evolution</h3>
+                    <p class="text-xs text-apple-textMuted font-medium" data-i18n="chartSubtitle">Live real-time update on every modification</p>
+                </div>
+                <div class="flex items-center gap-4 text-xs font-semibold pt-1 sm:pt-0">
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded-full bg-apple-blue inline-block"></span>
+                        <span data-i18n="chartWishesLine" class="text-apple-textMuted">Accumulated Wishes</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3 h-0.5 border-b-2 border-dashed border-red-400 inline-block"></span>
+                        <span data-i18n="chartGoalLine" class="text-apple-textMuted">Required Goal</span>
+                    </div>
+                </div>
+            </div>
+            <div class="h-48 sm:h-64 w-full relative">
+                <canvas id="savingsChart"></canvas>
+            </div>
+        </div>
+
+        <!-- 5★ PULL HISTORY LOG TABLE -->
+        <div class="bento-card col-span-1 md:col-span-2 lg:col-span-4 p-5 sm:p-8">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 sm:mb-6 gap-3">
+                <div>
+                    <h3 class="text-base sm:text-lg font-bold text-apple-text flex items-center gap-2">
+                        <span>✦</span>
+                        <span data-i18n="pullHistoryTitle">5★ Pull History Log</span>
+                    </h3>
+                    <p class="text-xs text-apple-textMuted font-medium" data-i18n="pullHistorySubtitle">Track your past 5-star character & weapon pulls chronologically</p>
+                </div>
+                <button onclick="openAddPullModal()" class="w-full sm:w-auto px-4 py-2 bg-apple-blue text-white rounded-full text-xs font-bold hover:bg-blue-600 transition-colors shadow-sm flex items-center justify-center gap-1.5 active:scale-95">
+                    <span>+</span>
+                    <span data-i18n="addPullLogBtn">Add Pull Record</span>
+                </button>
+            </div>
+
+            <!-- Modern Table with Touch-Friendly Overflow -->
+            <div class="overflow-x-auto -mx-2 sm:mx-0">
+                <table class="w-full text-left border-collapse min-w-[500px]">
+                    <thead>
+                        <tr class="border-b border-gray-200/60 text-[11px] font-bold text-apple-textMuted uppercase tracking-wider">
+                            <th class="pb-3 px-3 sm:px-4" data-i18n="thChar">Character / Item</th>
+                            <th class="pb-3 px-3 sm:px-4" data-i18n="thDate">Date</th>
+                            <th class="pb-3 px-3 sm:px-4 text-center" data-i18n="thPity">Pity</th>
+                            <th class="pb-3 px-3 sm:px-4" data-i18n="thStatus">Status</th>
+                            <th class="pb-3 px-3 sm:px-4 text-right" data-i18n="thAction">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="pull-log-tbody" class="divide-y divide-gray-100 text-sm">
+                        <!-- Rows rendered by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Modal: Add 5★ Pull Entry -->
+    <div id="pull-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-overlay hidden opacity-0 transition-opacity duration-300">
+        <div class="bg-white/95 backdrop-blur-2xl border border-white/90 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl transform scale-95 transition-transform duration-300 max-h-[90vh] overflow-y-auto" id="pull-card">
+            
+            <div class="flex justify-between items-center mb-5">
+                <h2 class="text-lg sm:text-xl font-bold text-apple-text" data-i18n="addPullModalTitle">Log 5★ Character / Weapon</h2>
+                <button onclick="closeAddPullModal()" class="w-8 h-8 rounded-full bg-black/5 hover:bg-black/10 flex items-center justify-center text-apple-text font-bold text-sm transition-colors">&times;</button>
+            </div>
+
+            <form onsubmit="savePullLog(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-apple-textMuted mb-1" data-i18n="charNameLabel">Character / Item Name</label>
+                    <input type="text" id="pull-char-name" required placeholder="e.g. Anastasya" class="w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2.5 text-base sm:text-sm font-semibold text-apple-text focus:outline-none focus:ring-2 focus:ring-apple-blue">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-apple-textMuted mb-1" data-i18n="pullDateLabel">Date Obtained</label>
+                        <input type="date" id="pull-date" required class="w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2.5 text-base sm:text-sm font-semibold text-apple-text focus:outline-none focus:ring-2 focus:ring-apple-blue">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-apple-textMuted mb-1" data-i18n="pityAtPullLabel">Pity (Wishes Used)</label>
+                        <input type="number" id="pull-pity" min="1" max="90" required value="75" class="w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2.5 text-base sm:text-sm font-semibold text-apple-text focus:outline-none focus:ring-2 focus:ring-apple-blue">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-apple-textMuted mb-1" data-i18n="statusLabel">50/50 & Guarantee Status</label>
+                    <select id="pull-status" class="w-full bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-base sm:text-sm font-semibold text-apple-text focus:outline-none focus:ring-2 focus:ring-apple-blue">
+                        <option value="won" data-i18n="optWon">50/50 Won</option>
+                        <option value="lost" data-i18n="optLost">50/50 Lost</option>
+                        <option value="guaranteed" data-i18n="optGuaranteed">Guaranteed</option>
+                        <option value="standard" data-i18n="optStandard">Standard Banner</option>
+                        <option value="unknown" data-i18n="optUnknown">Don't Remember</option>
+                    </select>
+                </div>
+
+                <div class="pt-4 flex justify-end gap-3">
+                    <button type="button" onclick="closeAddPullModal()" class="px-5 py-3 rounded-full text-sm font-semibold text-apple-textMuted hover:bg-black/5 transition-colors" data-i18n="cancelBtn">Cancel</button>
+                    <button type="submit" class="px-6 py-3 bg-apple-blue text-white rounded-full text-sm font-semibold hover:bg-blue-600 transition-colors shadow-md active:scale-95" data-i18n="saveBtn">Save Record</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-overlay hidden opacity-0 transition-opacity duration-300">
+        <div class="bg-white/95 backdrop-blur-2xl border border-white/90 rounded-3xl p-5 sm:p-8 max-w-lg w-full shadow-2xl transform scale-95 transition-transform duration-300" id="settings-card">
+            
+            <div class="flex justify-between items-center mb-5">
+                <div class="flex items-center gap-2">
+                    <h2 class="text-xl sm:text-2xl font-bold text-apple-text" data-i18n="settingsTitle">Settings</h2>
+                    <span class="bg-black/5 text-apple-textMuted text-xs font-semibold px-2.5 py-1 rounded-full">v0.7</span>
+                </div>
+                <button onclick="closeSettings()" class="w-8 h-8 rounded-full bg-black/5 hover:bg-black/10 flex items-center justify-center text-apple-text font-bold text-sm transition-colors">&times;</button>
+            </div>
+
+            <form id="settings-form" onsubmit="saveSettings(event)" class="space-y-4 max-h-[75vh] overflow-y-auto pr-1">
+                
+                <!-- Username & Language selection -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-apple-textMuted mb-1" data-i18n="usernameLabel">Username</label>
+                        <input type="text" id="setting-username" required class="w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2 text-base sm:text-sm font-semibold text-apple-text focus:outline-none focus:ring-2 focus:ring-apple-blue">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-apple-textMuted mb-1" data-i18n="languageLabel">Language / Langue</label>
+                        <select id="setting-lang" class="w-full bg-white border border-gray-200 rounded-xl px-4 py-2 text-base sm:text-sm font-semibold text-apple-text focus:outline-none focus:ring-2 focus:ring-apple-blue">
+                            <option value="en">English 🇬🇧 (Default)</option>
+                            <option value="fr">Français 🇫🇷</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Active Target Details -->
+                <div class="p-4 rounded-2xl bg-black/5 space-y-3">
+                    <div class="flex justify-between items-center">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-apple-textMuted" data-i18n="activeTargetDetails">Current Target Goal</label>
+                        <button type="button" onclick="deleteActiveTarget()" class="text-xs text-red-500 hover:underline font-bold" data-i18n="deleteTargetBtn">Delete Target</button>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-apple-textMuted mb-1" data-i18n="charNameLabel">Character / Goal Name</label>
+                            <input type="text" id="setting-char-name" class="w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2 text-base sm:text-sm font-medium text-apple-text focus:outline-none focus:ring-2 focus:ring-apple-blue">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-apple-textMuted mb-1" data-i18n="charDateLabel">Release Date</label>
+                            <input type="date" id="setting-char-date" class="w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2 text-base sm:text-sm font-medium text-apple-text focus:outline-none focus:ring-2 focus:ring-apple-blue">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-apple-textMuted mb-1" data-i18n="charImgLabel">Character Image (URL or File)</label>
+                        <input type="text" id="setting-char-img" placeholder="https://..." class="w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2 text-base sm:text-sm font-medium text-apple-text focus:outline-none focus:ring-2 focus:ring-apple-blue mb-2">
+                        <div class="flex items-center gap-2">
+                            <label class="cursor-pointer bg-white hover:bg-gray-50 text-apple-text text-xs font-semibold px-3 py-2 rounded-lg border border-gray-200 transition-colors shadow-sm active:scale-95">
+                                <span data-i18n="uploadFile">Choose image file...</span>
+                                <input type="file" id="setting-char-file" accept="image/*" class="hidden" onchange="handleFileUpload(event)">
+                            </label>
+                            <span id="file-name-display" class="text-xs text-apple-textMuted truncate max-w-[180px]"></span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-apple-textMuted mb-1" data-i18n="targetWishesLabel">Target Wish Goal</label>
+                        <input type="number" id="setting-goal-wishes" min="1" required class="w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2 text-base sm:text-sm font-medium text-apple-text focus:outline-none focus:ring-2 focus:ring-apple-blue">
+                    </div>
+                </div>
+
+                <!-- Pity & Treasury Edits -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-apple-textMuted mb-1" data-i18n="pityLabel">Current Pity</label>
+                        <input type="number" id="setting-pity" min="0" max="89" required class="w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2 text-base sm:text-sm font-medium text-apple-text focus:outline-none focus:ring-2 focus:ring-apple-blue">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-apple-textMuted mb-1" data-i18n="primos">Primogems</label>
+                        <input type="number" id="setting-primos" min="0" required class="w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2 text-base sm:text-sm font-medium text-apple-text focus:outline-none focus:ring-2 focus:ring-apple-blue">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-apple-textMuted mb-1" data-i18n="fates">Fates</label>
+                        <input type="number" id="setting-fates" min="0" required class="w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2 text-base sm:text-sm font-medium text-apple-text focus:outline-none focus:ring-2 focus:ring-apple-blue">
+                    </div>
+                </div>
+
+                <!-- Backup / Save Data -->
+                <div class="p-4 rounded-2xl bg-black/5 space-y-3">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-apple-textMuted" data-i18n="backupTitle">Backup & Restore</label>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="exportData()" class="flex-1 min-w-[130px] px-4 py-2.5 bg-white border border-gray-200 hover:bg-gray-50 rounded-xl text-xs font-bold text-apple-text flex items-center justify-center gap-2 shadow-sm transition-colors active:scale-95">
+                            <svg class="w-4 h-4 text-apple-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                            <span data-i18n="exportBtn">Export (.json)</span>
+                        </button>
+                        <label class="flex-1 min-w-[130px] px-4 py-2.5 bg-white border border-gray-200 hover:bg-gray-50 rounded-xl text-xs font-bold text-apple-text flex items-center justify-center gap-2 cursor-pointer shadow-sm transition-colors active:scale-95">
+                            <svg class="w-4 h-4 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                            <span data-i18n="importBtn">Import JSON file</span>
+                            <input type="file" id="import-file" accept=".json" class="hidden" onchange="importData(event)">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Footer info -->
+                <div class="pt-2 text-center border-t border-gray-200">
+                    <p class="text-xs text-apple-textMuted font-medium">Savewish v0.7 • <span class="text-apple-blue font-semibold">made by lunafish</span></p>
+                </div>
+
+                <!-- Actions -->
+                <div class="pt-2 flex justify-end gap-3">
+                    <button type="button" onclick="closeSettings()" class="px-5 py-2.5 rounded-full text-sm font-semibold text-apple-textMuted hover:bg-black/5 transition-colors" data-i18n="cancelBtn">Cancel</button>
+                    <button type="submit" class="px-6 py-2.5 bg-apple-blue text-white rounded-full text-sm font-semibold hover:bg-blue-600 transition-colors shadow-md active:scale-95" data-i18n="saveBtn">Save Settings</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Script Logic & State Management -->
+    <script>
+        // --- 1. TRANSLATION DICTIONARY (EN BY DEFAULT / FR) ---
+        const i18n = {
+            en: {
+                welcomeSub: "Your minimalist Genshin Impact wish planning companion.",
+                enterUsernameLabel: "What is your username?",
+                startBtn: "Get Started",
+                greeting: "Hello",
+                usernameLabel: "Username",
+                settingsBtn: "Settings",
+                currentTarget: "Current Target",
+                noTargetSet: "Set a Target Goal",
+                bannerExpected: "Banner expected on",
+                goalProgress: "Goal Progress",
+                wishesLabel: "Wishes",
+                daysRemaining: "days remaining",
+                treasury: "Treasury",
+                primos: "Primogems",
+                fates: "Intertwined Fates",
+                availableWishes: "Available Wishes",
+                convertedPrimos: "Converted Primogems",
+                equivalentTo: "Equivalent to",
+                pityTracker: "Pity & Guarantee",
+                currentPityLabel: "Current Pity",
+                guarantee5: "5★ Guaranteed",
+                chartTitle: "Savings & Wishes Evolution",
+                chartSubtitle: "Live real-time update on every modification",
+                chartWishesLine: "Accumulated Wishes",
+                chartGoalLine: "Required Goal",
+                settingsTitle: "Settings",
+                languageLabel: "Language / Langue",
+                charNameLabel: "Character / Item Name",
+                charDateLabel: "Release Date",
+                charImgLabel: "Character Image (URL or File)",
+                uploadFile: "Choose image file...",
+                targetWishesLabel: "Target Wish Goal",
+                pityLabel: "Current Pity",
+                backupTitle: "Backup & Restore",
+                exportBtn: "Export (.json)",
+                importBtn: "Import JSON file",
+                cancelBtn: "Cancel",
+                saveBtn: "Save",
+                addPullBtnHeader: "+ Log 5★ Pull",
+                pullHistoryTitle: "5★ Pull History Log",
+                pullHistorySubtitle: "Track your past 5-star character & weapon pulls chronologically",
+                addPullLogBtn: "Add Pull Record",
+                thChar: "Character / Item",
+                thDate: "Date",
+                thPity: "Pity",
+                thStatus: "Status",
+                thAction: "Action",
+                addPullModalTitle: "Log 5★ Character / Weapon",
+                pullDateLabel: "Date Obtained",
+                pityAtPullLabel: "Pity (Wishes Used)",
+                statusLabel: "50/50 & Guarantee Status",
+                optWon: "50/50 Won",
+                optLost: "50/50 Lost",
+                optGuaranteed: "Guaranteed",
+                optStandard: "Standard Banner",
+                optUnknown: "Don't Remember",
+                noPullsLogged: "No 5★ pulls logged yet. Click '+ Add Pull Record' to add your history!",
+                activeTargetDetails: "Current Target Goal",
+                deleteTargetBtn: "Delete Target",
+                addTargetBtn: "+ New Goal"
+            },
+            fr: {
+                welcomeSub: "Votre compagnon épuré pour planifier vos vœux Genshin Impact.",
+                enterUsernameLabel: "Quel est votre pseudonyme ?",
+                startBtn: "Commencer l'expérience",
+                greeting: "Bonjour",
+                usernameLabel: "Nom d'utilisateur",
+                settingsBtn: "Réglages",
+                currentTarget: "Cible Actuelle",
+                noTargetSet: "Définir un objectif",
+                bannerExpected: "Bannière prévue le",
+                goalProgress: "Progression Objectif",
+                wishesLabel: "Vœux",
+                daysRemaining: "jours restants",
+                treasury: "Trésorerie",
+                primos: "Primo-gemmes",
+                fates: "Pierres Fatalité",
+                availableWishes: "Vœux Disponibles",
+                convertedPrimos: "Primo-gemmes converties",
+                equivalentTo: "Équivaut à",
+                pityTracker: "Pitié & Garanti",
+                currentPityLabel: "Pitié Actuelle",
+                guarantee5: "5★ Garanti",
+                chartTitle: "Évolution des Économies & Vœux",
+                chartSubtitle: "Mise à jour automatique en temps réel à chaque modification",
+                chartWishesLine: "Vœux Cumulés",
+                chartGoalLine: "Objectif Requis",
+                settingsTitle: "Paramètres",
+                languageLabel: "Langue / Language",
+                charNameLabel: "Nom du Personnage / Objet",
+                charDateLabel: "Date de Sortie",
+                charImgLabel: "Image du Personnage (URL ou Fichier)",
+                uploadFile: "Choisir un fichier...",
+                targetWishesLabel: "Objectif de Vœux",
+                pityLabel: "Pitié Actuelle",
+                backupTitle: "Sauvegarde & Restauration",
+                exportBtn: "Exporter (.json)",
+                importBtn: "Importer un fichier",
+                cancelBtn: "Annuler",
+                saveBtn: "Enregistrer",
+                addPullBtnHeader: "+ Ajouter un 5★",
+                pullHistoryTitle: "Journal de Vœux 5★",
+                pullHistorySubtitle: "Consultez l'historique de vos tirages 5 étoiles du plus récent au plus ancien",
+                addPullLogBtn: "Ajouter une entrée",
+                thChar: "Personnage / Arme",
+                thDate: "Date",
+                thPity: "Pité",
+                thStatus: "Statut",
+                thAction: "Action",
+                addPullModalTitle: "Enregistrer un Personnage / Arme 5★",
+                pullDateLabel: "Date d'obtention",
+                pityAtPullLabel: "Pité (Vœux utilisés)",
+                statusLabel: "Résultat du 50/50 & Garantie",
+                optWon: "50/50 Gagné",
+                optLost: "50/50 Perdu",
+                optGuaranteed: "Garanti",
+                optStandard: "Bannière Permanente / Standard",
+                optUnknown: "Je ne sais plus",
+                noPullsLogged: "Aucun tirage 5★ enregistré. Cliquez sur '+ Ajouter une entrée' !",
+                activeTargetDetails: "Objectif Actuel",
+                deleteTargetBtn: "Supprimer l'objectif",
+                addTargetBtn: "+ Nouvel Objectif"
+            }
+        };
+
+        // --- 2. INITIAL STATE (DEFAULT: ENGLISH) ---
+        const emptyData = {
+            username: "",
+            lang: "en",
+            version: "0.7",
+            isFirstLaunch: true,
+            targets: [
+                { id: "target_1", name: "", date: "", img: "", goal: 180 }
+            ],
+            activeTargetId: "target_1",
+            primos: 0,
+            fates: 0,
+            pity: 0,
+            hasGuarantee: false,
+            pullLogs: [],
+            history: []
+        };
+
+        // Safe State Loader
+        let state = emptyData;
+        try {
+            const saved = localStorage.getItem('savewish_v0.7') || localStorage.getItem('savewish_v0.6') || localStorage.getItem('savewish_v0.51');
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                if (parsed && typeof parsed === 'object') {
+                    state = parsed;
+                }
+            }
+        } catch (e) {
+            console.warn("LocalStorage error, using fresh state.");
+        }
+
+        // Backward compatibility migrations
+        state.version = "0.7";
+        if (!state.lang) state.lang = "en";
+        if (!state.pullLogs) state.pullLogs = [];
+        
+        // Migrate single targetCharacter from v0.51 to targets array
+        if (!state.targets || !Array.isArray(state.targets) || state.targets.length === 0) {
+            state.targets = [{
+                id: "target_1",
+                name: (state.targetCharacter && state.targetCharacter.name) || "",
+                date: (state.targetCharacter && state.targetCharacter.date) || "",
+                img: (state.targetCharacter && state.targetCharacter.img) || "",
+                goal: state.targetWishesGoal || 180
+            }];
+            state.activeTargetId = "target_1";
+        }
+        if (!state.activeTargetId && state.targets[0]) {
+            state.activeTargetId = state.targets[0].id;
+        }
+
+        // Global Chart Reference
+        let chartInstance = null;
+
+        // --- 3. HELPER FUNCTIONS ---
+        function getActiveTarget() {
+            if (!state.targets || state.targets.length === 0) {
+                state.targets = [{ id: "target_1", name: "", date: "", img: "", goal: 180 }];
+                state.activeTargetId = "target_1";
+            }
+            return state.targets.find(t => t.id === state.activeTargetId) || state.targets[0];
+        }
+
+        function applyLanguage(lang) {
+            state.lang = lang || 'en';
+            const dict = i18n[state.lang] || i18n.en;
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (dict[key]) {
+                    el.textContent = dict[key];
+                }
+            });
+        }
+
+        function getDaysUntil(dateString) {
+            if (!dateString) return 0;
+            const today = new Date();
+            today.setHours(0,0,0,0);
+            const target = new Date(dateString);
+            target.setHours(0,0,0,0);
+            const diffTime = target - today;
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            return diffDays > 0 ? diffDays : 0;
+        }
+
+        // --- 4. CORE RENDER & UPDATE LOGIC ---
+        function updateUI() {
+            const currentLang = state.lang || 'en';
+            applyLanguage(currentLang);
+            const dict = i18n[currentLang] || i18n.en;
+
+            // Header Greeting
+            const userGreeting = state.username ? `${dict.greeting}, ${state.username}` : `${dict.greeting}, Traveler`;
+            document.getElementById('header-greeting').textContent = userGreeting;
+
+            // Render Target Tabs (Multi-Target System)
+            renderTargetTabs();
+
+            // Active Target Data
+            const activeTarget = getActiveTarget();
+            const targetNameEl = document.getElementById('target-name');
+            targetNameEl.textContent = activeTarget.name || dict.noTargetSet;
+
+            if (activeTarget.date) {
+                const dateObj = new Date(activeTarget.date);
+                const localeStr = currentLang === 'fr' ? 'fr-FR' : 'en-US';
+                document.getElementById('target-date').textContent = dateObj.toLocaleDateString(localeStr, { day: 'numeric', month: 'long', year: 'numeric' });
+            } else {
+                document.getElementById('target-date').textContent = "-";
+            }
+            
+            if (activeTarget.img) {
+                document.getElementById('target-img').style.backgroundImage = `url('${activeTarget.img}')`;
+            } else {
+                document.getElementById('target-img').style.backgroundImage = 'none';
+            }
+
+            // Wallet Inputs Sync
+            const primosInput = document.getElementById('primos-input');
+            const fatesInput = document.getElementById('fates-input');
+            if (document.activeElement !== primosInput) primosInput.value = state.primos || 0;
+            if (document.activeElement !== fatesInput) fatesInput.value = state.fates || 0;
+
+            // Calculate Total Wishes
+            const wishesFromPrimos = Math.floor((state.primos || 0) / 160);
+            const totalWishes = (state.fates || 0) + wishesFromPrimos;
+            document.getElementById('total-wishes').textContent = totalWishes;
+            
+            const localeStr = currentLang === 'fr' ? 'fr-FR' : 'en-US';
+            const totalPrimoEquivalent = (totalWishes * 160) + ((state.primos || 0) % 160);
+            document.getElementById('primo-equivalent').textContent = totalPrimoEquivalent.toLocaleString(localeStr);
+
+            // Pity & Guarantee
+            document.getElementById('current-pity').textContent = state.pity || 0;
+            const guaranteeBg = document.getElementById('guarantee-toggle-bg');
+            const guaranteeKnob = document.getElementById('guarantee-toggle-knob');
+            
+            if (state.hasGuarantee) {
+                guaranteeBg.className = "w-12 h-7 rounded-full p-1 bg-green-500 transition-colors duration-200 ease-in-out focus:outline-none";
+                guaranteeKnob.className = "w-5 h-5 rounded-full bg-white shadow-md transform translate-x-5 transition-transform duration-200 ease-in-out";
+            } else {
+                guaranteeBg.className = "w-12 h-7 rounded-full p-1 bg-gray-300 transition-colors duration-200 ease-in-out focus:outline-none";
+                guaranteeKnob.className = "w-5 h-5 rounded-full bg-white shadow-md transform transition-transform duration-200 ease-in-out";
+            }
+
+            // Goal Progress Calculation with Guarantee
+            let baseGoal = activeTarget.goal || 180;
+            if (state.hasGuarantee && baseGoal >= 90) {
+                baseGoal = Math.max(90, baseGoal - 90);
+            }
+            
+            const effectiveGoal = Math.max(1, baseGoal - (state.pity || 0));
+            document.getElementById('target-goal-num').textContent = effectiveGoal;
+            
+            let progress = Math.min(100, Math.floor((totalWishes / effectiveGoal) * 100));
+            document.getElementById('progress-percent').textContent = `${progress}%`;
+            setTimeout(() => {
+                document.getElementById('progress-bar').style.width = `${progress}%`;
+            }, 100);
+
+            // Countdown
+            const daysLeft = getDaysUntil(activeTarget.date);
+            document.getElementById('countdown-text').innerHTML = `
+                <svg class="w-4 h-4 text-apple-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <span>${daysLeft} ${dict.daysRemaining}</span>
+            `;
+
+            // Record Chart point & Render Table
+            recordHistoryPoint(totalWishes);
+            renderChart(effectiveGoal);
+            renderPullLogsTable();
+
+            // Save state
+            try {
+                localStorage.setItem('savewish_v0.7', JSON.stringify(state));
+            } catch (e) {}
+        }
+
+        // --- 5. MULTI-TARGET SYSTEM ---
+        function renderTargetTabs() {
+            const container = document.getElementById('target-tabs-container');
+            if (!container) return;
+
+            let html = '';
+            state.targets.forEach((target, index) => {
+                const isActive = target.id === state.activeTargetId;
+                const displayName = target.name || `Target ${index + 1}`;
+                html += `
+                    <button type="button" onclick="switchTarget('${target.id}')" 
+                        class="target-pill px-3.5 py-1.5 rounded-full text-xs font-bold border ${isActive ? 'active border-apple-blue' : 'bg-white/80 border-gray-200 text-apple-text hover:bg-white'}">
+                        ${displayName}
+                    </button>
+                `;
+            });
+
+            html += `
+                <button type="button" onclick="addNewTarget()" 
+                    class="px-3 py-1.5 rounded-full text-xs font-bold bg-apple-blue/10 text-apple-blue hover:bg-apple-blue/20 transition-colors border border-apple-blue/20">
+                    + Goal
+                </button>
+            `;
+            container.innerHTML = html;
+        }
+
+        function switchTarget(id) {
+            state.activeTargetId = id;
+            updateUI();
+        }
+
+        function addNewTarget() {
+            const newId = `target_${Date.now()}`;
+            const newTarget = {
+                id: newId,
+                name: `New Goal ${state.targets.length + 1}`,
+                date: "",
+                img: "",
+                goal: 180
+            };
+            state.targets.push(newTarget);
+            state.activeTargetId = newId;
+            updateUI();
+            openSettings();
+        }
+
+        function deleteActiveTarget() {
+            if (state.targets.length <= 1) {
+                alert(state.lang === 'fr' ? "Vous devez garder au moins un objectif." : "You must keep at least one target goal.");
+                return;
+            }
+            const confirmMsg = state.lang === 'fr' ? "Supprimer cet objectif ?" : "Delete this target goal?";
+            if (confirm(confirmMsg)) {
+                state.targets = state.targets.filter(t => t.id !== state.activeTargetId);
+                state.activeTargetId = state.targets[0].id;
+                updateUI();
+                closeSettings();
+            }
+        }
+
+        // --- 6. PULL HISTORY TABLE RENDERING ---
+        function renderPullLogsTable() {
+            const tbody = document.getElementById('pull-log-tbody');
+            if (!tbody) return;
+
+            const currentLang = state.lang || 'en';
+            const dict = i18n[currentLang] || i18n.en;
+
+            if (!state.pullLogs || state.pullLogs.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="py-8 text-center text-apple-textMuted text-xs font-medium">
+                            ${dict.noPullsLogged}
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            // Sort chronologically: Newest to Oldest
+            const sortedLogs = [...state.pullLogs].sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            let html = '';
+            sortedLogs.forEach(log => {
+                const dateObj = new Date(log.date);
+                const dateStr = !isNaN(dateObj) ? dateObj.toLocaleDateString(currentLang === 'fr' ? 'fr-FR' : 'en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : log.date;
+
+                // Status Badge styling
+                let statusBadge = '';
+                switch (log.status) {
+                    case 'won':
+                        statusBadge = `<span class="bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 rounded-full text-[11px] font-bold">${dict.optWon}</span>`;
+                        break;
+                    case 'lost':
+                        statusBadge = `<span class="bg-rose-100 text-rose-800 border border-rose-200 px-2.5 py-0.5 rounded-full text-[11px] font-bold">${dict.optLost}</span>`;
+                        break;
+                    case 'guaranteed':
+                        statusBadge = `<span class="bg-sky-100 text-sky-800 border border-sky-200 px-2.5 py-0.5 rounded-full text-[11px] font-bold">${dict.optGuaranteed}</span>`;
+                        break;
+                    case 'standard':
+                        statusBadge = `<span class="bg-purple-100 text-purple-800 border border-purple-200 px-2.5 py-0.5 rounded-full text-[11px] font-bold">${dict.optStandard}</span>`;
+                        break;
+                    default:
+                        statusBadge = `<span class="bg-gray-100 text-gray-700 border border-gray-200 px-2.5 py-0.5 rounded-full text-[11px] font-bold">${dict.optUnknown}</span>`;
+                }
+
+                // Pity Badge styling (Highlight early pity)
+                let pityBadgeClass = log.pity <= 40 ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-apple-text';
+
+                html += `
+                    <tr class="hover:bg-white/50 transition-colors">
+                        <td class="py-3 px-4 font-bold text-apple-text">${log.charName}</td>
+                        <td class="py-3 px-4 text-apple-textMuted font-medium text-xs">${dateStr}</td>
+                        <td class="py-3 px-4 text-center">
+                            <span class="inline-block px-2 py-0.5 rounded-md font-bold text-xs ${pityBadgeClass}">${log.pity}</span>
+                        </td>
+                        <td class="py-3 px-4">${statusBadge}</td>
+                        <td class="py-3 px-4 text-right">
+                            <button onclick="deletePullLog('${log.id}')" class="text-gray-400 hover:text-red-500 font-bold px-2 py-1 transition-colors text-base">&times;</button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            tbody.innerHTML = html;
+        }
+
+        function openAddPullModal() {
+            const modal = document.getElementById('pull-modal');
+            const card = document.getElementById('pull-card');
+            
+            // Set default date to today
+            document.getElementById('pull-date').value = new Date().toISOString().split('T')[0];
+            document.getElementById('pull-char-name').value = '';
+            document.getElementById('pull-pity').value = 75;
+
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                card.classList.remove('scale-95');
+            }, 10);
+        }
+
+        function closeAddPullModal() {
+            const modal = document.getElementById('pull-modal');
+            const card = document.getElementById('pull-card');
+
+            modal.classList.add('opacity-0');
+            card.classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        function savePullLog(event) {
+            event.preventDefault();
+
+            const charName = document.getElementById('pull-char-name').value.trim();
+            const date = document.getElementById('pull-date').value;
+            const pity = parseInt(document.getElementById('pull-pity').value, 10) || 75;
+            const status = document.getElementById('pull-status').value;
+
+            if (!charName || !date) return;
+
+            const newLog = {
+                id: `pull_${Date.now()}`,
+                charName: charName,
+                date: date,
+                pity: pity,
+                status: status
+            };
+
+            if (!state.pullLogs) state.pullLogs = [];
+            state.pullLogs.push(newLog);
+
+            updateUI();
+            closeAddPullModal();
+        }
+
+        function deletePullLog(id) {
+            if (state.pullLogs) {
+                state.pullLogs = state.pullLogs.filter(log => log.id !== id);
+                updateUI();
+            }
+        }
+
+        // --- 7. FIRST LAUNCH HANDLERS ---
+        function checkFirstLaunch() {
+            if (state.isFirstLaunch || !state.username) {
+                const modal = document.getElementById('welcome-modal');
+                const card = document.getElementById('welcome-card');
+                modal.classList.remove('hidden');
+                setTimeout(() => {
+                    modal.classList.remove('opacity-0');
+                    card.classList.remove('scale-95');
+                }, 10);
+            }
+        }
+
+        function finishFirstLaunch(event) {
+            event.preventDefault();
+            const usernameInput = document.getElementById('welcome-username').value.trim();
+            if (!usernameInput) return;
+
+            state.username = usernameInput;
+            state.isFirstLaunch = false;
+
+            const modal = document.getElementById('welcome-modal');
+            const card = document.getElementById('welcome-card');
+            modal.classList.add('opacity-0');
+            card.classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                updateUI();
+                openSettings();
+            }, 300);
+        }
+
+        // --- 8. INLINE TREASURY HANDLERS ---
+        function handleInlinePrimosChange(e) {
+            const val = parseInt(e.target.value, 10);
+            state.primos = isNaN(val) ? 0 : Math.max(0, val);
+            updateUI();
+        }
+
+        function handleInlineFatesChange(e) {
+            const val = parseInt(e.target.value, 10);
+            state.fates = isNaN(val) ? 0 : Math.max(0, val);
+            updateUI();
+        }
+
+        function quickAdjustPrimos(amount) {
+            state.primos = Math.max(0, (state.primos || 0) + amount);
+            updateUI();
+        }
+
+        function quickAdjustFates(amount) {
+            state.fates = Math.max(0, (state.fates || 0) + amount);
+            updateUI();
+        }
+
+        function toggleGuarantee() {
+            state.hasGuarantee = !state.hasGuarantee;
+            updateUI();
+        }
+
+        // --- 9. EXPORT & IMPORT SAVE SYSTEM ---
+        function exportData() {
+            const dateStr = new Date().toISOString().split('T')[0];
+            const cleanUsername = (state.username || 'User').replace(/[^a-zA-Z0-9_-]/g, '_');
+            const fileName = `SaveWish_${cleanUsername}_${dateStr}.json`;
+
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state, null, 2));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", fileName);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importedState = JSON.parse(e.target.result);
+                    if (importedState && typeof importedState === 'object') {
+                        state = importedState;
+                        state.version = "0.6";
+                        updateUI();
+                        closeSettings();
+                    } else {
+                        alert("Invalid Savewish file format.");
+                    }
+                } catch (err) {
+                    alert("JSON parsing error.");
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // --- 10. CHART RENDERING ---
+        function recordHistoryPoint(currentTotalWishes) {
+            if (!state.history) state.history = [];
+            const lastPoint = state.history[state.history.length - 1];
+            const now = new Date();
+            const timeLabel = `${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+            if (!lastPoint || lastPoint.wishes !== currentTotalWishes) {
+                if (state.history.length >= 12) {
+                    state.history.shift();
+                }
+                state.history.push({ date: timeLabel, wishes: currentTotalWishes });
+            }
+        }
+
+        function renderChart(effectiveGoal) {
+            const canvas = document.getElementById('savingsChart');
+            if (!canvas || typeof Chart === 'undefined') return;
+            const ctx = canvas.getContext('2d');
+            
+            const labels = state.history.length ? state.history.map(h => h.date) : ["Start"];
+            const dataWishes = state.history.length ? state.history.map(h => h.wishes) : [0];
+            const activeTarget = getActiveTarget();
+            const targetData = new Array(labels.length).fill(effectiveGoal || activeTarget.goal || 180);
+
+            if (chartInstance) {
+                chartInstance.data.labels = labels;
+                chartInstance.data.datasets[0].data = dataWishes;
+                chartInstance.data.datasets[1].data = targetData;
+                chartInstance.update();
+                return;
+            }
+
+            try {
+                chartInstance = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [
+                            {
+                                label: state.lang === 'fr' ? 'Vœux Cumulés' : 'Total Wishes',
+                                data: dataWishes,
+                                borderColor: '#0071e3',
+                                backgroundColor: 'rgba(0, 113, 227, 0.1)',
+                                fill: true,
+                                tension: 0.4,
+                                borderWidth: 3,
+                                pointRadius: 5,
+                                pointBackgroundColor: '#0071e3',
+                                pointHoverRadius: 7
+                            },
+                            {
+                                label: state.lang === 'fr' ? 'Objectif Requis' : 'Required Goal',
+                                data: targetData,
+                                borderColor: '#f87171',
+                                borderDash: [6, 6],
+                                fill: false,
+                                tension: 0,
+                                borderWidth: 2,
+                                pointRadius: 0
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                backgroundColor: 'rgba(255, 255, 255, 0.9)',
+                                titleColor: '#1d1d1f',
+                                bodyColor: '#0071e3',
+                                borderColor: 'rgba(0, 0, 0, 0.1)',
+                                borderWidth: 1,
+                                padding: 12,
+                                boxPadding: 6,
+                                usePointStyle: true
+                            }
+                        },
+                        scales: {
+                            x: {
+                                grid: { display: false },
+                                ticks: { color: '#86868b', font: { family: 'Inter', size: 11 } }
+                            },
+                            y: {
+                                grid: { color: 'rgba(0,0,0,0.04)' },
+                                ticks: { color: '#86868b', font: { family: 'Inter', size: 11 } },
+                                beginAtZero: true
+                            }
+                        }
+                    }
+                });
+            } catch (err) {
+                console.error("Chart error:", err);
+            }
+        }
+
+        // --- 11. SETTINGS MODAL ---
+        function openSettings() {
+            const modal = document.getElementById('settings-modal');
+            const card = document.getElementById('settings-card');
+            const activeTarget = getActiveTarget();
+
+            document.getElementById('setting-username').value = state.username || '';
+            document.getElementById('setting-lang').value = state.lang || 'en';
+            document.getElementById('setting-char-name').value = activeTarget.name || '';
+            document.getElementById('setting-char-date').value = activeTarget.date || '';
+            document.getElementById('setting-char-img').value = (activeTarget.img && !activeTarget.img.startsWith('data:')) ? activeTarget.img : '';
+            document.getElementById('setting-goal-wishes').value = activeTarget.goal || 180;
+            document.getElementById('setting-pity').value = state.pity || 0;
+            document.getElementById('setting-primos').value = state.primos || 0;
+            document.getElementById('setting-fates').value = state.fates || 0;
+
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                card.classList.remove('scale-95');
+            }, 10);
+        }
+
+        function closeSettings() {
+            const modal = document.getElementById('settings-modal');
+            const card = document.getElementById('settings-card');
+
+            modal.classList.add('opacity-0');
+            card.classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                document.getElementById('file-name-display').textContent = file.name;
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const activeTarget = getActiveTarget();
+                    activeTarget.img = e.target.result;
+                    document.getElementById('setting-char-img').value = '';
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function saveSettings(event) {
+            event.preventDefault();
+
+            const imgUrlInput = document.getElementById('setting-char-img').value.trim();
+            const activeTarget = getActiveTarget();
+
+            state.username = document.getElementById('setting-username').value.trim() || "Traveler";
+            state.lang = document.getElementById('setting-lang').value || 'en';
+            
+            activeTarget.name = document.getElementById('setting-char-name').value.trim();
+            activeTarget.date = document.getElementById('setting-char-date').value;
+            activeTarget.goal = parseInt(document.getElementById('setting-goal-wishes').value, 10) || 180;
+            
+            if (imgUrlInput) {
+                activeTarget.img = imgUrlInput;
+            }
+
+            state.pity = parseInt(document.getElementById('setting-pity').value, 10) || 0;
+            state.primos = parseInt(document.getElementById('setting-primos').value, 10) || 0;
+            state.fates = parseInt(document.getElementById('setting-fates').value, 10) || 0;
+
+            updateUI();
+            closeSettings();
+        }
+
+        // --- 12. INITIALIZATION ---
+        document.addEventListener("DOMContentLoaded", () => {
+            updateUI();
+            checkFirstLaunch();
+        });
+    </script>
+</body>
+</html>

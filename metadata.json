@@ -1,0 +1,6 @@
+{
+  "name": "Savewish",
+  "description": "Compagnon épuré pour planifier et suivre vos vœux, primo-gemmes, pitié et tirages 5★ sur Genshin Impact.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
